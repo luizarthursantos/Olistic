@@ -64,18 +64,36 @@ export function AnalyticsChartView({ chart, dateRange, fullscreen, interactive }
         metricSeries[metric.key][d.date] = d.value;
       });
 
-      if (chart.showMovingAverage && chart.movingAverageDays > 0) {
-        const ma = movingAverage(filtered, chart.movingAverageDays);
-        maSeries[metric.key] = {};
-        ma.forEach((d) => {
-          maSeries[metric.key][d.date] = d.value;
-        });
-      }
     });
 
-    // Fill in ALL calendar dates between min and max so the x-axis is proportional to time
     const sortedDates = [...allDates].sort();
     if (sortedDates.length === 0) return [];
+
+    if (chart.showMovingAverage && chart.movingAverageDays > 0) {
+      const lastDate = sortedDates[sortedDates.length - 1];
+      chart.metrics.forEach((metric) => {
+        const series = metricSeries[metric.key];
+        const seriesDates = Object.keys(series).sort();
+        if (seriesDates.length === 0) return;
+        let maInput = seriesDates.map((date) => ({ date, value: series[date] }));
+        // Bar plots: treat days without data as zero so the moving average reflects gaps
+        if ((metric.chartType || 'line') === 'bar') {
+          maInput = [];
+          const cur = new Date(seriesDates[0] + 'T12:00:00');
+          while (toLocalDateStr(cur) <= lastDate) {
+            const date = toLocalDateStr(cur);
+            maInput.push({ date, value: series[date] ?? 0 });
+            cur.setDate(cur.getDate() + 1);
+          }
+        }
+        maSeries[metric.key] = {};
+        movingAverage(maInput, chart.movingAverageDays).forEach((d) => {
+          maSeries[metric.key][d.date] = d.value;
+        });
+      });
+    }
+
+    // Fill in ALL calendar dates between min and max so the x-axis is proportional to time
     const allCalendarDates: string[] = [];
     const d = new Date(sortedDates[0] + 'T12:00:00');
     const endDate = sortedDates[sortedDates.length - 1];
