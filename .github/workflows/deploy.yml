@@ -1,8 +1,12 @@
 name: Deploy to GitHub Pages
 
+# Only this branch publishes the site. Do not add other branches here: an older
+# branch would overwrite the live app with outdated code. To publish, merge
+# changes into this branch.
 on:
   push:
-    branches: ['main', 'claude/holistic-health-app-DATdU', 'claude/fix-chart-caloric-balance-l2vqT', 'claude/chat-response-version-display-l7891r']
+    branches: ['claude/chat-response-version-display-l7891r']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/claude/chat-response-version-display-l7891r'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
